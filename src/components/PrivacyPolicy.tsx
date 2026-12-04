@@ -1,9 +1,12 @@
-import { PRIVACY_EMAIL, SUPPORT_EMAIL } from "../data/site";
+import { CONTACT } from "../data/site";
+
+const PRIVACY_EMAIL = CONTACT.privacyEmail;
+const SUPPORT_EMAIL = CONTACT.email;
 
 export function PrivacyPolicy() {
   return (
     <div className="privacy">
-      <p className="privacy__updated mono">Última atualização · janeiro de 2026</p>
+      <p className="privacy__updated">Última atualização: janeiro de 2026</p>
       <p className="privacy__lead">
         Esta política explica, em português claro, como a IronFit Club trata dados pessoais e quais
         são os seus direitos como titular, em conformidade com a Lei Geral de Proteção de Dados

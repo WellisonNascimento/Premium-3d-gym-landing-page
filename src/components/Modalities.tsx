@@ -1,17 +1,7 @@
-import { useRef, useState } from "react";
-import {
-  ArrowUpRight,
-  Check,
-  Clock,
-  Dumbbell,
-  Flame,
-  HeartPulse,
-  ShieldCheck,
-  Swords,
-  Users,
-} from "lucide-react";
-import { MODALITIES, type Modality } from "../data/site";
-import { cn } from "../utils/cn";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { Check, Dumbbell, Flame, HeartPulse, Swords } from "lucide-react";
+import { MODALITIES } from "../data/site";
+import { cx } from "../utils/cx";
 import { SectionHeading } from "./ui";
 
 const ICONS = {
@@ -24,46 +14,39 @@ const ICONS = {
 export function Modalities({ onFreeTrial }: { onFreeTrial: (modality: string) => void }) {
   const [active, setActive] = useState(0);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const current: Modality = MODALITIES[active];
-  const Icon = ICONS[current.icon];
+  const current = MODALITIES[active];
 
-  const handleKeys = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+  const focusTab = (index: number) => {
+    setActive(index);
+    tabRefs.current[index]?.focus();
+  };
+
+  const handleKeys = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = MODALITIES.length - 1;
+    const map: Record<string, number> = {
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
+      Home: 0,
+      End: last,
+    };
+    if (!(event.key in map)) return;
     event.preventDefault();
-    const direction = event.key === "ArrowRight" ? 1 : -1;
-    const next = (index + direction + MODALITIES.length) % MODALITIES.length;
-    setActive(next);
-    tabRefs.current[next]?.focus();
+    focusTab(map[event.key]);
   };
 
   return (
-    <section id="modalidades" className="section section--modalities">
+    <section id="modalidades" className="section section--dark" aria-labelledby="modalidades-title">
       <div className="shell">
-        <SectionHeading
-          eyebrow="Modalidades"
-          title={
-            <>
-              Um clube.
-              <br />
-              <span className="text-volt">Todos os caminhos.</span>
-            </>
-          }
-          copy={
-            <>
-              <p>
-                Força, condicionamento, luta e recuperação no mesmo endereço. Escolha por onde
-                começar — ou combine tudo e deixe o coach montar a semana.
-              </p>
-              <p className="section-head__signature mono">
-                <ShieldCheck size={13} aria-hidden="true" /> Incluso nos planos Iron Pro e Black VIP
-              </p>
-            </>
-          }
-        />
+        <SectionHeading id="modalidades-title" title="Quatro modalidades no mesmo endereço." className="section-heading--split">
+          <p>
+            Musculação está em todos os planos. Cross, lutas e recovery entram a partir do Iron Pro,
+            sem custo extra por aula.
+          </p>
+        </SectionHeading>
 
-        <div className="mod-tabs" role="tablist" aria-label="Modalidades IronFit">
+        <div className="mod-tabs" role="tablist" aria-label="Modalidades">
           {MODALITIES.map((modality, index) => {
-            const TabIcon = ICONS[modality.icon];
+            const Icon = ICONS[modality.icon];
             const selected = index === active;
             return (
               <button
@@ -75,32 +58,29 @@ export function Modalities({ onFreeTrial }: { onFreeTrial: (modality: string) =>
                 role="tab"
                 id={`mod-tab-${modality.id}`}
                 aria-selected={selected}
-                aria-controls={`mod-panel-${modality.id}`}
+                aria-controls="mod-panel"
                 tabIndex={selected ? 0 : -1}
-                className={cn("mod-tab", selected && "is-active")}
+                className={cx("mod-tabs__tab", selected && "is-active")}
                 onClick={() => setActive(index)}
                 onKeyDown={(event) => handleKeys(event, index)}
               >
-                <span className="mod-tab__num mono">0{index + 1}</span>
-                <TabIcon size={17} aria-hidden="true" />
-                <span className="mod-tab__text">
-                  <strong>{modality.name}</strong>
-                  <small>{modality.en}</small>
-                </span>
+                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                {modality.name}
               </button>
             );
           })}
         </div>
 
         <div
-          key={current.id}
-          id={`mod-panel-${current.id}`}
+          id="mod-panel"
           className="mod-panel"
           role="tabpanel"
           aria-labelledby={`mod-tab-${current.id}`}
+          tabIndex={0}
         >
-          <div className="mod-media">
+          <figure className="mod-panel__media">
             <img
+              key={current.id}
               src={current.image}
               alt={current.alt}
               width={1200}
@@ -108,77 +88,43 @@ export function Modalities({ onFreeTrial }: { onFreeTrial: (modality: string) =>
               loading="lazy"
               decoding="async"
             />
-            <div className="mod-media__shade" aria-hidden="true" />
-            <span className="mod-media__number display" aria-hidden="true">
-              0{active + 1}
-            </span>
-            <div className="mod-media__top">
-              <span className="tag tag--lime">
-                <Icon size={12} aria-hidden="true" /> {current.en}
-              </span>
-              <span className="chip chip--glass">
-                <Clock size={12} aria-hidden="true" /> {current.duration}
-              </span>
-            </div>
-            <div className="mod-media__bottom">
+          </figure>
+
+          <div className="mod-panel__body">
+            <h3 className="h3">{current.title}</h3>
+            <p className="mod-panel__text">{current.description}</p>
+
+            <dl className="mod-panel__meta">
               <div>
-                <p className="mono">Próximas turmas</p>
-                <div className="mod-times">
-                  {current.times.map((time) => (
-                    <span key={time}>{time}</span>
-                  ))}
-                </div>
+                <dt>Duração</dt>
+                <dd>{current.duration}</dd>
               </div>
-              <span className="mod-spots">
-                <span className="pulse-dot" aria-hidden="true" />
-                {current.spots} vagas
-              </span>
-            </div>
-          </div>
+              <div>
+                <dt>Nível</dt>
+                <dd>{current.level}</dd>
+              </div>
+              <div>
+                <dt>Horários</dt>
+                <dd>{current.schedule}</dd>
+              </div>
+            </dl>
 
-          <div className="mod-body">
-            <p className="eyebrow">
-              <span className="eyebrow__bar" aria-hidden="true" />
-              {current.name} · {current.level}
-            </p>
-            <h3 className="display mod-title">{current.title}</h3>
-            <p className="mod-description">{current.description}</p>
-
-            <ul className="check-list check-list--lg">
+            <ul className="check-list">
               {current.bullets.map((bullet) => (
                 <li key={bullet}>
-                  <span className="check-icon" aria-hidden="true">
-                    <Check size={12} strokeWidth={3} />
-                  </span>
+                  <Check size={16} strokeWidth={2.25} aria-hidden="true" />
                   {bullet}
                 </li>
               ))}
             </ul>
 
-            <div className="mod-instructor">
-              <div className="avatar-stack avatar-stack--sm" aria-hidden="true">
-                <span className="avatar avatar--a">TL</span>
-                <span className="avatar avatar--b">MR</span>
-                <span className="avatar avatar--c">AN</span>
-              </div>
-              <div>
-                <strong>Equipe técnica certificada</strong>
-                <p>Coaches e mestres com experiência de competição</p>
-              </div>
-              <Users size={18} aria-hidden="true" />
-            </div>
-
             <button
               type="button"
-              className="btn btn-primary btn--block"
+              className="button button--light"
               onClick={() => onFreeTrial(current.name)}
             >
               Agendar aula de {current.name.toLowerCase()}
-              <ArrowUpRight size={17} aria-hidden="true" />
             </button>
-            <p className="mod-disclaimer mono">
-              Aula experimental gratuita · sem compromisso · sujeita à disponibilidade
-            </p>
           </div>
         </div>
       </div>
